@@ -4,8 +4,11 @@
 
 int main(){
     int fd = open("./file", O_RDONLY);
-    char *res = get_next_line(fd);
+   
 
-    printf("%s\n", res);
+    printf("1: %s\n", get_next_line(fd));
+    printf("2: %s\n", get_next_line(fd));
+    printf("3: %s\n", get_next_line(fd));
+
     
 }
