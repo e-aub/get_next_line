@@ -1,28 +1,27 @@
-#ifndef GNL
-    #define GNL
+#ifndef GET_NEXT_LINE_H
+#define GET_NEXT_LINE_H
 
-    #ifndef MAX_FD
-        #define MAX_FD 1024
-    #endif
+#include <stdlib.h>
+#include <unistd.h>
+#include <limits.h>
 
-    #ifndef BUFFER_SIZE
-        #define BUFFER_SIZE 1024
-    #endif
-    
-    #include <unistd.h>
-    #include <stdlib.h>
-    #include <stdint.h>
-
-    char *get_next_line(int fd);
-
-    
-    typedef struct s_meta{
-        int fd;
-        size_t cap;
-        size_t len;
-        char   *buff;
-    }t_meta;
-
+#ifndef BUFFER_SIZE
+#define BUFFER_SIZE 42
 #endif
 
+typedef struct s_meta
+{
+    int fd;
+    char *buff;
+    size_t len;
+    size_t cap;
+    struct s_meta *next;
+} t_meta;
 
+char *get_next_line(int fd);
+void *ft_memcpy(void *dest, const void *src, size_t n);
+void *ft_memmove(void *dest, const void *src, size_t n);
+int max(int a, int b);
+t_meta *get_meta(t_meta **list, int fd);
+
+#endif

@@ -1,188 +1,90 @@
-
 #include "get_next_line.h"
-#include <stdio.h>
-#include <errno.h>
 
 
-int max(int a, int b)
+static char	*free_meta(t_meta **list)
 {
-    if (a > b)
-    {
-        return a;
-    }
-    return b;
-}
-int read_and_join(t_meta *meta)
-{
-    // ////printf("read and join\n");
+	t_meta	*node;
 
-    // if it doesent fit
-    char *tmp;
-    tmp =NULL;
-    int should_cpy = 0;
-    //printf("cap_before: %zu\n", meta->cap);
-    //printf("len_before: %zu\n", meta->len);
-    if (meta->len + BUFFER_SIZE + 1 > meta->cap)
-    {
-        
-        meta->cap = max(meta->cap + BUFFER_SIZE + 1, meta->len * 2 + 1);
-        if (meta->len + BUFFER_SIZE + 1 > meta->cap){
-            //printf(".........................doesent fit after grow\n");
-        }
-        
-        tmp = malloc(meta->cap);
-        if (!tmp)
-        {
-            return -1;
-        }
-        should_cpy = 1;
-    }else{
-        tmp = meta->buff;
-    }
-
-    
-
-    size_t tmp_len = meta->len;
-    ssize_t res = read(meta->fd, (char *)(tmp + meta->len), BUFFER_SIZE);
-    if(res == -1){
-        //printf("buff: %s\n", meta->buff);
-        //printf("tmp + len: %s\n", (char *)(tmp + meta->len));
-        //printf("length: %zu\n", meta->len);
-        //printf("cap: %zu\n", meta->cap);
-        perror("read failed");
-    }
-    if (res > 0)
-    {   
-
-        meta->len += res;
-        tmp[meta->len] = '\0';
-
-        if (should_cpy)
-        {
-            size_t index = 0;
-            while (index < tmp_len)
-            {
-                //printf("%c\n", tmp[index]);
-                tmp[index] = meta->buff[index];
-                index++;
-            }
-            //printf("cap_after_grow: %zu\n", meta->cap);
-            //printf("len__after_grow: %zu\n", meta->len);
-        }
-
-        meta->buff = tmp;
-    }
-
-    return res;
+	node = *list;
+	*list = node->next;
+	free(node->buff);
+	free(node);
+	return (NULL);
 }
 
-void *ft_memcpy(void *dest, const void *src, size_t n)
+static int	read_and_join(t_meta *meta)
 {
-    const unsigned char *uc_src;
-    unsigned char *uc_dest;
-    size_t i;
+	char	*tmp;
+	int		should_cpy;
+	ssize_t	res;
 
-    uc_src = src;
-    uc_dest = dest;
-    i = 0;
-    while (i < n)
-    {
-        *uc_dest = *uc_src;
-        uc_src++;
-        uc_dest++;
-        i++;
-    }
-    return (dest);
+	should_cpy = 0;
+	if (meta->len + BUFFER_SIZE + 1 > meta->cap)
+	{
+		meta->cap = max(meta->cap + BUFFER_SIZE + 1, meta->len * 2 + 1);
+		tmp = malloc(meta->cap);
+		if (!tmp)
+			return (-1);
+		should_cpy = 1;
+	}
+	else
+		tmp = meta->buff;
+	res = read(meta->fd, (char *)(tmp + meta->len), BUFFER_SIZE);
+	if (res > 0)
+	{
+		if (should_cpy)
+			ft_memcpy(tmp, meta->buff, meta->len);
+		meta->len += res;
+		tmp[meta->len] = '\0';
+		meta->buff = tmp;
+	}
+	return (res);
 }
 
-void *ft_memmove(void *dest, const void *src, size_t n)
+static char	*retrieve_line(t_meta *meta, size_t line_len)
 {
-    unsigned char *t_dest;
-    const unsigned char *t_src;
-    // //printf("memmove_src: %s\n", (char *)src);
-    if (dest == src || n == 0)
-    {
-        return (dest);
-    }
-    t_dest = (unsigned char *)dest;
-    t_src = (const unsigned char *)src;
-    if (src < dest)
-    {
-        while (n > 0)
-        {
-            n--;
-            *(t_dest + n) = *(t_src + n);
-        }
-    }
-    else
-    {
-        ft_memcpy(t_dest, t_src, n);
-    }
-    return (dest);
+	char	*line;
+
+	line = malloc(line_len + 1);
+	if (!line)
+		return (NULL);
+	ft_memmove(line, meta->buff, line_len);
+	line[line_len] = '\0';
+	ft_memmove(meta->buff, meta->buff + line_len, meta->len - line_len);
+	meta->len -= line_len;
+	meta->buff[meta->len] = '\0';
+	return (line);
 }
 
-char *retrieve_line(t_meta *meta, size_t index)
+char	*get_next_line(int fd)
 {
-    char *line = malloc(index + 1);
-    // //printf("%lu\n", index + 1);
-    // //printf("meta->buff: %s\n", meta->buff);
-    ft_memmove(line, meta->buff, index + 1);
-    ft_memmove(meta->buff, meta->buff + index + 1, meta->len + 1);
-    meta->len = meta->len - (index + 1);
-    return line;
-}
+	static t_meta	*list;
+    t_meta          *meta;
+	int				index;
+	int				res;
 
-char *get_next_line(int fd)
-{
-    static t_meta *table[MAX_FD];
-
-    if (fd < 0 || fd >= MAX_FD || BUFFER_SIZE <= 0)
-    {
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	
+    meta = get_meta(&list, fd);
+    if(!meta){
         return NULL;
     }
-    if (!table[fd])
-    {
-        // ////printf("init\n");
-        table[fd] = malloc(sizeof(t_meta));
-        if (!table[fd])
-        {
-            return NULL;
-        }
-
-        table[fd]->buff = NULL;
-
-        table[fd]->cap = 0;
-        table[fd]->len = 0;
-        table[fd]->fd = fd;
-    }
-
-    int index = 0;
-    while (1)
-    {
-        while (table[fd]->buff && table[fd]->buff[index])
-        {
-            if (table[fd]->buff[index] == '\n')
-            {
-                //printf("---------->this one\n");
-                //printf("len_before_return_line: %zu\n", table[fd]->len);
-
-                char *res =  retrieve_line(table[fd], index);
-                //printf("len_after_return_line: %zu\n", table[fd]->len);
-                return res;
-            }
-            index++;
-        }
-
-        int res = read_and_join(table[fd]);
-        if (res == 0)
-        {
-            //printf("---------->that one\n");
-            return retrieve_line(table[fd], index);
-        }
-        else if (res < 0)
-        {
-            //printf("---------->because of read\n");
-            return NULL;
-        }
-    }
+	index = 0;
+	while (1)
+	{
+		while (meta->buff && meta->buff[index])
+		{
+			if (meta->buff[index] == '\n')
+				return (retrieve_line(meta, index + 1));
+			index++;
+		}
+		res = read_and_join(meta);
+		if (res <= 0)
+		{
+			if (meta->len == 0 || res < 0)
+				return (free_meta(list));
+			return (retrieve_line(meta, index));
+		}
+	}
 }
