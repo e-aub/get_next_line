@@ -1,8 +1,20 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: ayouel-h <ayouel-h@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/15 19:55:53 by ayouel-h          #+#    #+#             */
+/*   Updated: 2026/12/15 20:02:46 by ayouel-h         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line.h"
 
-static char *free_meta(t_meta **list)
+static char	*free_meta(t_meta **list)
 {
-	t_meta *node;
+	t_meta	*node;
 
 	node = *list;
 	*list = node->next;
@@ -11,17 +23,14 @@ static char *free_meta(t_meta **list)
 	return (NULL);
 }
 
-static int grow(t_meta *meta)
+static int	grow(t_meta *meta)
 {
-	size_t new_size;
-	char *tmp;
-
-	tmp = meta->buff;
+	size_t	new_size;
+	char	*tmp;
 
 	if ((meta->size + BUFFER_SIZE) <= meta->cap)
 	{
-		ft_memcpy(meta->buff, meta->buff + meta->start, meta->size);
-		meta->start = 0;
+		ft_memmove(meta->buff, meta->buff + meta->start, meta->size);
 	}
 	else
 	{
@@ -35,24 +44,25 @@ static int grow(t_meta *meta)
 				return (-1);
 		}
 		meta->cap = new_size;
-		ft_memmove(tmp, meta->buff + meta->start, meta->size);
+		ft_memcpy(tmp, meta->buff + meta->start, meta->size);
 		free(meta->buff);
 		meta->buff = tmp;
-		meta->start = 0;
 	}
-	return 0;
+	meta->start = 0;
+	return (0);
 }
-static int read_and_join(t_meta *meta)
+
+static int	read_and_join(t_meta *meta)
 {
-	ssize_t res;
+	ssize_t	res;
 
 	if (meta->size + meta->start + BUFFER_SIZE > meta->cap)
 	{
 		if (grow(meta) == -1)
-			return -1;
+			return (-1);
 	}
-
-	res = read(meta->fd, (char *)(meta->buff + meta->start + meta->size), BUFFER_SIZE);
+	res = read(meta->fd, (char *)(meta->buff + meta->start + meta->size),
+			BUFFER_SIZE);
 	if (res > 0)
 	{
 		meta->size += res;
@@ -60,10 +70,10 @@ static int read_and_join(t_meta *meta)
 	return (res);
 }
 
-static char *retrieve_line(t_meta **list, size_t line_len)
+static char	*retrieve_line(t_meta **list, size_t line_len)
 {
-	char *line;
-	t_meta *meta;
+	char	*line;
+	t_meta	*meta;
 
 	meta = *list;
 	line = malloc(line_len + 1);
@@ -72,7 +82,6 @@ static char *retrieve_line(t_meta **list, size_t line_len)
 		free_meta(list);
 		return (NULL);
 	}
-
 	ft_memmove(line, meta->buff + meta->start, line_len);
 	line[line_len] = '\0';
 	meta->start = meta->start + line_len;
@@ -80,36 +89,29 @@ static char *retrieve_line(t_meta **list, size_t line_len)
 	return (line);
 }
 
-char *get_next_line(int fd)
+char	*get_next_line(int fd)
 {
-	static t_meta *list;
-	t_meta *meta;
-	size_t index;
-	int res;
+	static t_meta	*head;
+	size_t			index;
+	int				res;
 
-	if (fd < 0 || BUFFER_SIZE <= 0)
+	if (fd < 0 || BUFFER_SIZE <= 0 || !get_meta(&head, fd))
 		return (NULL);
-
-	meta = get_meta(&list, fd);
-	if (!meta)
-	{
-		return NULL;
-	}
 	index = 0;
 	while (1)
 	{
-		while (index < meta->size)
+		while (index < head->size)
 		{
-			if (meta->buff[meta->start + index] == '\n')
-				return (retrieve_line(&list, index + 1));
+			if (head->buff[head->start + index] == '\n')
+				return (retrieve_line(&head, index + 1));
 			index++;
 		}
-		res = read_and_join(meta);
+		res = read_and_join(head);
 		if (res <= 0)
 		{
-			if (meta->size == 0 || res < 0)
-				return (free_meta(&list));
-			return (retrieve_line(&list, index));
+			if (head->size == 0 || res < 0)
+				return (free_meta(&head));
+			return (retrieve_line(&head, index));
 		}
 	}
 }
