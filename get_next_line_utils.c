@@ -1,6 +1,6 @@
 #include "get_next_line.h"
 
-int max(int a, int b)
+size_t max(size_t a, size_t b)
 {
     if (a > b)
         return (a);
@@ -58,7 +58,7 @@ t_meta *add_meta(t_meta **lst, int fd)
     }
     new->fd = fd;
     new->buff = NULL;
-    new->len = 0;
+    new->size = 0;
     new->cap = 0;
     new->start = 0;
     new->next = *lst;

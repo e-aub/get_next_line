@@ -11,64 +11,72 @@ static char *free_meta(t_meta **list)
 	return (NULL);
 }
 
-// static void *do_cleanup(t_meta *list){
-// 	t_meta *current = list;
-// 	while(current){
-// 		t_meta *tmp = current->next;
-// 		free(current->buff);
-// 		free(current);
-// 		current = tmp;
-// 	}
-// 	return NULL;
-// }
-
-static int read_and_join(t_meta *meta)
+static int grow(t_meta *meta)
 {
+	size_t new_size;
 	char *tmp;
-	ssize_t res;
 
 	tmp = meta->buff;
 
-	if (meta->len + BUFFER_SIZE > meta->cap)
+	if ((meta->size + BUFFER_SIZE) <= meta->cap)
 	{
-		if (((meta->len - meta->start) + BUFFER_SIZE) <= meta->cap)
+		ft_memcpy(meta->buff, meta->buff + meta->start, meta->size);
+		meta->start = 0;
+	}
+	else
+	{
+		new_size = max(meta->cap + BUFFER_SIZE, meta->size * 2);
+		tmp = malloc(new_size);
+		if (!tmp)
 		{
-			ft_memcpy(meta->buff, meta->buff + meta->start, meta->len);
-			meta->len = meta->len - meta->start;
-			meta->start = 0;
-		}
-		else
-		{
-			meta->cap = max(meta->cap + BUFFER_SIZE, meta->len * 2);
-			tmp = malloc(meta->cap);
+			new_size = meta->size + BUFFER_SIZE;
+			tmp = malloc(new_size);
 			if (!tmp)
 				return (-1);
-			ft_memcpy(tmp, meta->buff + meta->start, meta->len);
-			free(meta->buff);
-			meta->buff = tmp;
-			meta->start = 0;
 		}
+		meta->cap = new_size;
+		ft_memmove(tmp, meta->buff + meta->start, meta->size);
+		free(meta->buff);
+		meta->buff = tmp;
+		meta->start = 0;
+	}
+	return 0;
+}
+static int read_and_join(t_meta *meta)
+{
+	ssize_t res;
+
+	if (meta->size + meta->start + BUFFER_SIZE > meta->cap)
+	{
+		if (grow(meta) == -1)
+			return -1;
 	}
 
-	res = read(meta->fd, (char *)(tmp + meta->len), BUFFER_SIZE);
+	res = read(meta->fd, (char *)(meta->buff + meta->start + meta->size), BUFFER_SIZE);
 	if (res > 0)
 	{
-		meta->len += res;
+		meta->size += res;
 	}
 	return (res);
 }
 
-static char *retrieve_line(t_meta *meta, size_t line_len)
+static char *retrieve_line(t_meta **list, size_t line_len)
 {
 	char *line;
+	t_meta *meta;
 
+	meta = *list;
 	line = malloc(line_len + 1);
 	if (!line)
-		// free_meta()
+	{
+		free_meta(list);
 		return (NULL);
+	}
+
 	ft_memmove(line, meta->buff + meta->start, line_len);
 	line[line_len] = '\0';
 	meta->start = meta->start + line_len;
+	meta->size = meta->size - line_len;
 	return (line);
 }
 
@@ -90,18 +98,18 @@ char *get_next_line(int fd)
 	index = 0;
 	while (1)
 	{
-		while (index < meta->len)
+		while (index < meta->size)
 		{
-			if (meta->buff[index] == '\n')
-				return (retrieve_line(meta, index + 1));
+			if (meta->buff[meta->start + index] == '\n')
+				return (retrieve_line(&list, index + 1));
 			index++;
 		}
 		res = read_and_join(meta);
 		if (res <= 0)
 		{
-			if (meta->len == 0 || res < 0)
+			if (meta->size == 0 || res < 0)
 				return (free_meta(&list));
-			return (retrieve_line(meta, index));
+			return (retrieve_line(&list, index));
 		}
 	}
 }

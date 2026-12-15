@@ -13,7 +13,7 @@ typedef struct s_meta
 {
     int fd;
     char *buff;
-    size_t len;
+    size_t size;
     size_t cap;
     size_t start;
     struct s_meta *next;
@@ -22,7 +22,7 @@ typedef struct s_meta
 char *get_next_line(int fd);
 void *ft_memcpy(void *dest, const void *src, size_t n);
 void *ft_memmove(void *dest, const void *src, size_t n);
-int max(int a, int b);
+size_t max(size_t a, size_t b);
 t_meta *get_meta(t_meta **list, int fd);
 
 #endif
