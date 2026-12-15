@@ -60,6 +60,7 @@ t_meta *add_meta(t_meta **lst, int fd)
     new->buff = NULL;
     new->len = 0;
     new->cap = 0;
+    new->start = 0;
     new->next = *lst;
     *lst = new;
     return new;

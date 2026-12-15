@@ -15,6 +15,7 @@ typedef struct s_meta
     char *buff;
     size_t len;
     size_t cap;
+    size_t start;
     struct s_meta *next;
 } t_meta;
 
