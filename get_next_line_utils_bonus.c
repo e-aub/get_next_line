@@ -60,7 +60,7 @@ void	*ft_memmove(void *dest, const void *src, size_t n)
 	return (dest);
 }
 
-t_meta	*add_meta(t_meta **lst, int fd)
+static t_meta	*add_meta(t_meta **lst, int fd)
 {
 	t_meta	*new;
 

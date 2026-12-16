@@ -6,7 +6,7 @@
 
 The goal of this project is to learn how static variables keep state between function calls, and how to read from a file descriptor in fixed-size chunks.
 
-`get_next_line(fd)` returns the next line read from `fd`, including the `\n`, or `NULL` when there is nothing left or an error occurs. The bonus version handles several fds at the same time with a single static variable.
+`get_next_line(fd)` returns the next line read from `fd`, including the `\n`, or `NULL` when there is nothing left or an error occurs. It handles several fds at the same time with a single static variable, as the bonus requires.
 
 ## Instructions
 
@@ -57,7 +57,7 @@ Each fd has its own node in a linked list kept in the static variable:
 fd | buff | cap | start | size | next
 ```
 
-`buff` stores bytes already read but not returned yet. `start` is the position of the first unread byte, `size` is the number of unread bytes, and `cap` is the allocated size.
+`buff` holds the bytes read from `fd`. The ones not returned yet start at `start` and are `size` bytes long, and `cap` is the allocated size.
 
 ```
 [ already returned | unread bytes | free space ]
@@ -80,7 +80,7 @@ Before each `read`, if there is not enough room after the unread bytes:
 
 - **Linked list instead of an array:** the bonus needs to keep the leftover bytes of every fd between calls, in a single static variable. The first version used `static t_meta *table[MAX_FD]` with `MAX_FD` set to 1024 and returned `NULL` for any `fd >= MAX_FD`. That limit is arbitrary: the system decides the maximum fd and it can be raised (`ulimit -n`), so a valid fd like 2000 was refused, and the array always took space for 1024 pointers even when one fd was used. A linked list holds one node per fd in use, whatever its value, and frees it when the fd reaches end of file.
 - **Moving the current node to the front:** a program usually calls `get_next_line` many times in a row on the same fd. With the node at the head, those calls find it at the first step instead of walking the list. It also means the node to free is always the head, so `free_meta` removes it without searching for the node before it.
-- **`start` instead of moving the data:** after a line is returned, the rest of the buffer must be kept. Moving it to the front after every line copies the whole leftover each time, and with a large `BUFFER_SIZE` that leftover can be almost the entire buffer.
+- **`start` instead of shifting the bytes:** after a line is returned, the bytes behind it must be kept for the next calls. The first version kept the unread bytes at index 0 by shifting them to the front with `ft_memmove` after every returned line. One `read` can bring many lines at once, up to `BUFFER_SIZE` bytes, so each of those lines shifted almost the whole rest of the buffer: with a large `BUFFER_SIZE` and short lines, the same bytes were copied thousands of times. With `start`, returning a line only moves `start` forward. The bytes are shifted only when the next `read` needs room, once per refill instead of once per line.
 - **Moving before growing:** the space before `start` is free once its bytes are returned, so it is reused before allocating a bigger buffer.
 - **Doubling:** a line longer than the buffer forces it to grow. Growing by `BUFFER_SIZE` each time would copy the whole line on every `read`, which on a long line with a small `BUFFER_SIZE` means copying it again and again.
 

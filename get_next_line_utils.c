@@ -6,7 +6,7 @@
 /*   By: ayouel-h <ayouel-h@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 19:55:59 by ayouel-h          #+#    #+#             */
-/*   Updated: 2026/12/15 19:56:00 by ayouel-h         ###   ########.fr       */
+/*   Updated: 2026/12/16 18:02:46 by ayouel-h         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,7 +60,7 @@ void	*ft_memmove(void *dest, const void *src, size_t n)
 	return (dest);
 }
 
-t_meta	*add_meta(t_meta **lst, int fd)
+static t_meta	*add_meta(t_meta **lst, int fd)
 {
 	t_meta	*new;
 
