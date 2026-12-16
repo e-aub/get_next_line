@@ -6,7 +6,7 @@
 /*   By: ayouel-h <ayouel-h@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 19:55:53 by ayouel-h          #+#    #+#             */
-/*   Updated: 2026/12/15 20:02:46 by ayouel-h         ###   ########.fr       */
+/*   Updated: 2026/12/16 16:08:15 by ayouel-h         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,6 +56,8 @@ static int	read_and_join(t_meta *meta)
 {
 	ssize_t	res;
 
+	if (BUFFER_SIZE <= 0)
+		return (-1);
 	if (meta->size + meta->start + BUFFER_SIZE > meta->cap)
 	{
 		if (grow(meta) == -1)

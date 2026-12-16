@@ -6,14 +6,13 @@
 /*   By: ayouel-h <ayouel-h@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 19:56:03 by ayouel-h          #+#    #+#             */
-/*   Updated: 2026/12/15 19:56:04 by ayouel-h         ###   ########.fr       */
+/*   Updated: 2026/12/16 15:49:02 by ayouel-h         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef GET_NEXT_LINE_H
 # define GET_NEXT_LINE_H
 
-# include <limits.h>
 # include <stdlib.h>
 # include <unistd.h>
 
