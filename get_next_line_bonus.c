@@ -29,9 +29,7 @@ static int	grow(t_meta *meta)
 	char	*tmp;
 
 	if ((meta->size + BUFFER_SIZE) <= meta->cap)
-	{
 		ft_memmove(meta->buff, meta->buff + meta->start, meta->size);
-	}
 	else
 	{
 		new_size = max(meta->cap + BUFFER_SIZE, meta->size * 2);
@@ -44,12 +42,13 @@ static int	grow(t_meta *meta)
 				return (-1);
 		}
 		meta->cap = new_size;
-		ft_memcpy(tmp, meta->buff + meta->start, meta->size);
+		if (meta->buff)
+			ft_memcpy(tmp, meta->buff + meta->start, meta->size);
 		free(meta->buff);
 		meta->buff = tmp;
 	}
 	meta->start = 0;
-	return (0);
+	return (1);
 }
 
 static int	read_and_join(t_meta *meta)
